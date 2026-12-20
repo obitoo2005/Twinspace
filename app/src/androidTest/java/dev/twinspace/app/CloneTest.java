@@ -20,9 +20,9 @@ public class CloneTest {
                 for(boolean copy:new boolean[]{true,false}){
                     android.app.AlertDialog dialog=activity.showAccounts(copy,()->fail("Unexpected cloning"));
                     assertTrue(dialog.isShowing());
-                    assertEquals("Original app",dialog.getButton(-1).getText().toString());
+                    assertEquals("Work profile",dialog.getButton(-1).getText().toString());
                     assertEquals("Browser",dialog.getButton(-2).getText().toString());
-                    assertEquals(copy?"Open copy":"Clone anyway",dialog.getButton(-3).getText().toString());
+                    assertEquals("More",dialog.getButton(-3).getText().toString());
                     dialog.dismiss();
                 }
             });

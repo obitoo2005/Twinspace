@@ -18,4 +18,5 @@ sleep 2
 adb shell dumpsys activity activities | grep -E "Resumed.*dev.twinspace.app/"
 if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 31 ]]; then
   python3 ci/android12.py
+  python3 ci/profile.py
 fi

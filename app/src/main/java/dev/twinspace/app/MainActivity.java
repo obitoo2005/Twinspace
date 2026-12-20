@@ -27,6 +27,8 @@ public final class MainActivity extends Activity {
     private List<App> apps=List.of();
     private final List<App> visible=new ArrayList<>();
     private boolean copies;
+    private WorkProfile profile;
+    private boolean work;
     private TextView notice,heading;
     private EditText search;
     private Button originals,clones;
@@ -53,7 +55,7 @@ public final class MainActivity extends Activity {
             pkg.setSingleLine(); pkg.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             names.addView(pkg);
             row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-            TextView action=label(isChatGPT(app.pkg)?"Accounts ›":app.copy?"Open  ›":"＋ Clone",14,BLUE,true);
+            TextView action=label(work?"Open  ›":isChatGPT(app.pkg)?"Accounts ›":app.copy?"Open  ›":"＋ Clone",14,BLUE,true);
             row.addView(action);
             return row;
         }
@@ -78,6 +80,8 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         current=new WeakReference<>(this);
+        profile=new WorkProfile(this);
+        work=ProfileAdmin.ownsWork(this);
         copies=state!=null && state.getBoolean("copies");
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().getDecorView();
@@ -100,12 +104,24 @@ public final class MainActivity extends Activity {
             .setMessage("Choose a launcher app you have permission to copy. Each number creates a separate installation with fresh data. Reuse a number to update it.\n\nApps that rely on their original signature, package name, licensing or integrity checks may fail. Copies do not receive automatic store updates.\n\nKeep Twinspace installed. Clearing its data or uninstalling it can lose the signing keys needed for updates. Remove copies in Android app settings. No app files are uploaded.")
             .setPositiveButton("Got it",null).show());
         brand.addView(help,dp(72),dp(48)); root.addView(brand);
-        TextView subtitle=label("Separate installs, separate accounts.",15,MUTED,false);
+        TextView subtitle=label(work?"Work profile · Separate apps and data":"Separate installs, separate accounts.",15,MUTED,false);
         subtitle.setPadding(0,dp(8),0,dp(20)); root.addView(subtitle);
+        Button workButton=tab(work?"Work apps":"Work profile",false);
+        workButton.setTextColor(Color.WHITE); workButton.setBackground(round(BLUE,16));
+        workButton.setOnClickListener(v->profile.open());
+        LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(48));
+        wp.bottomMargin=dp(10); root.addView(workButton,wp);
+        if(work) {
+            help.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Work profile")
+                .setMessage("Tap Work apps to install ChatGPT or other official apps through work Google Play. Sign in here separately. Work apps have a briefcase badge. Removing the profile in Android Settings deletes work data.")
+                .setPositiveButton("OK",null).show());
+            if(state==null) root.post(profile::workMenu);
+        }
         LinearLayout tabs=box(false); tabs.setBackground(round(0xffe8e8f4,16));
         originals=tab("Apps",false); clones=tab("My copies",true);
         for(Button b:List.of(originals,clones)) tabs.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
         root.addView(tabs);
+        if(work) tabs.setVisibility(View.GONE);
         search=new EditText(this); search.setHint("Search apps or packages"); search.setSingleLine();
         search.setTextSize(16); search.setTextColor(INK); search.setHintTextColor(MUTED);
         search.setBackground(round(Color.WHITE,16)); search.setPadding(dp(16),0,dp(16),0);
@@ -123,7 +139,9 @@ public final class MainActivity extends Activity {
         ListView list=new ListView(this); list.setDivider(null); list.setDividerHeight(dp(8)); list.setAdapter(adapter);
         list.setOnItemClickListener((parent,v,i,id)->{
             App a=visible.get(i);
-            if(isChatGPT(a.pkg)) {
+            if(work) {
+                profile.launch(a.pkg);
+            } else if(isChatGPT(a.pkg)) {
                 showAccounts(a.copy,()->{
                     if(a.copy){
                         Intent launch=getPackageManager().getLaunchIntentForPackage(a.pkg);
@@ -139,6 +157,10 @@ public final class MainActivity extends Activity {
         setContentView(root); filter(); refresh();
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putBoolean("copies",copies);}
+    @Override protected void onActivityResult(int request,int code,Intent data){
+        super.onActivityResult(request,code,data);
+        profile.result(request,code);
+    }
     @Override protected void onResume(){
         super.onResume();
         load();
@@ -194,7 +216,12 @@ public final class MainActivity extends Activity {
                 +(existingCopy?"\n\nYour existing copy will stay installed. Signing in elsewhere won’t sign you into that copy.":"");
         return new AlertDialog.Builder(this).setTitle("ChatGPT accounts")
                 .setMessage(message)
-                .setPositiveButton("Original app",(d,w)->{
+                .setPositiveButton("Work profile",(d,w)->profile.open())
+                .setNegativeButton("Browser",(d,w)->openChatBrowser())
+                .setNeutralButton("More",(d,w)->new AlertDialog.Builder(this)
+                        .setTitle("ChatGPT options")
+                        .setItems(new String[]{"Original app",existingCopy?"Open copy":"Clone anyway"},(more,index)->{
+                    if(index==1){originalAction.run();return;}
                     Intent launch=getPackageManager().getLaunchIntentForPackage(CHATGPT);
                     try {
                         if(launch!=null) startActivity(launch);
@@ -202,9 +229,7 @@ public final class MainActivity extends Activity {
                     } catch(ActivityNotFoundException | SecurityException e){
                         report("Install ChatGPT by OpenAI from Google Play or use chatgpt.com.");
                     }
-                })
-                .setNegativeButton("Browser",(d,w)->openChatBrowser())
-                .setNeutralButton(existingCopy?"Open copy":"Clone anyway",(d,w)->originalAction.run()).show();
+                }).show()).show();
     }
     private void openChatBrowser(){
         // Only list general web browsers so a ChatGPT app link cannot reopen a copy.
