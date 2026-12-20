@@ -11,7 +11,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: sdkmanager --list_installed
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
       - run: sdkmanager 'platforms;android-37' 'build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -29,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [31, 36]
+        api: [31, 37]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
