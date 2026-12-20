@@ -13,3 +13,9 @@ for i in 1 2; do
 done
 adb shell pm list packages -U dev.twinspace.sample | tee packages.txt
 test "$(awk '{print $2}' packages.txt | sort -u | wc -l)" = 3
+adb shell am start -W -n dev.twinspace.app/.MainActivity
+sleep 2
+adb shell dumpsys activity activities | grep -E "Resumed.*dev.twinspace.app/"
+if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 31 ]]; then
+  python3 ci/android12.py
+fi

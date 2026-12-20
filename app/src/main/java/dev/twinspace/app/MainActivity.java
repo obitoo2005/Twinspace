@@ -80,7 +80,10 @@ public final class MainActivity extends Activity {
         current=new WeakReference<>(this);
         copies=state!=null && state.getBoolean("copies");
         getWindow().setDecorFitsSystemWindows(false);
-        getWindow().getInsetsController().setSystemBarsAppearance(24,24);
+        getWindow().getDecorView();
+        getWindow().getInsetsController().setSystemBarsAppearance(
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         LinearLayout root=box(true);
         root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v,w)->{
