@@ -68,7 +68,11 @@ for _ in range(12):
     time.sleep(2)
     if re.search(r"^package:dev\.twinspace\.sample$", adb("pm","list","packages","--user",user,sample), re.M):
         break
-    click("copy to work", "install", "continue", "open", "allow")
+    if click("allow from this source"):
+        time.sleep(1)
+        adb("input","keyevent","BACK")
+    else:
+        click("work settings","copy to work", "install", "continue", "open", "allow")
 else:
     raise AssertionError("Work copy did not install")
 def path(uid):

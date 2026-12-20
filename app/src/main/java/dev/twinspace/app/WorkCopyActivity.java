@@ -1,9 +1,13 @@
 package dev.twinspace.app;
 
 import android.app.*;
+import android.app.admin.DevicePolicyManager;
 import android.content.*;
 import android.content.pm.*;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.UserManager;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.TextView;
 import java.io.*;
@@ -12,6 +16,7 @@ import java.util.*;
 /** Only enabled in our managed profile. No application data or credentials cross profiles. */
 public final class WorkCopyActivity extends Activity {
     static final String ACTION="dev.twinspace.app.COPY_TO_WORK";
+    private static final int INSTALL_SETTINGS=77;
 
     static void send(Activity host,ApplicationInfo source) {
         // Resolve only through Android's cross-profile forwarder. No file URI grants.
@@ -42,10 +47,43 @@ public final class WorkCopyActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("Copy to Work?")
                     .setMessage(pkg+"\n\nInstall the original signed app in Work with separate data. No accounts or personal files will be copied. Google Play installation may be required for sign-in.")
                     .setNegativeButton("Cancel",(d,w)->finish()).setOnCancelListener(d->finish())
-                    .setPositiveButton("Copy to Work",(d,w)->install(pkg,files)).show();
+                    .setPositiveButton("Copy to Work",(d,w)->authorize(pkg,files)).show();
         } catch(Exception e) {
             problem("Android couldn’t access the original APKs. Use Work apps → Open work Google Play instead.");
         }
+    }
+
+    private void authorize(String pkg,File[] files) {
+        if(getPackageManager().canRequestPackageInstalls()) {
+            install(pkg,files);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Allow installs in Work?")
+                .setMessage("To copy apps directly, allow this Twinspace-managed profile to use sources outside Google Play. Then enable “Allow from this source” for work Twinspace and go back. Other apps still need individual approval. You can revoke access in work Settings. Cancel to keep the current policy.")
+                .setNegativeButton("Cancel",(d,w)->finish()).setOnCancelListener(d->finish())
+                .setPositiveButton("Work settings",(d,w)->{
+                    if(!ProfileAdmin.ownsWork(this)) {finish();return;}
+                    try {
+                        getSystemService(DevicePolicyManager.class).clearUserRestriction(
+                                ProfileAdmin.component(this),UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES);
+                        startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:"+getPackageName())),INSTALL_SETTINGS);
+                    } catch(ActivityNotFoundException | SecurityException e) {
+                        problem("Work install settings are unavailable on this device.");
+                    }
+                }).show();
+    }
+
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=INSTALL_SETTINGS) return;
+        if(!ProfileAdmin.ownsWork(this) || !getPackageManager().canRequestPackageInstalls()) {
+            problem("Installation access was not granted. You can still use work Google Play.");
+            return;
+        }
+        String pkg=getIntent().getStringExtra("pkg");
+        try { install(pkg,validate(pkg,getIntent().getStringArrayListExtra("files"))); }
+        catch(Exception e) { problem("Source unavailable. Select the app again."); }
     }
 
     private File[] validate(String pkg,List<String> paths) throws IOException {
