@@ -35,7 +35,7 @@ shell("input", "text", "Sample")
 time.sleep(1)
 if "mInputShown=true" in shell("dumpsys", "input_method"):
     shell("input", "keyevent", "BACK")
-tap("Sample")
+tap("dev.twinspace.sample")
 tap("Continue")
 tap("Install")
 for _ in range(30):
