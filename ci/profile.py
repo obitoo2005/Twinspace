@@ -50,9 +50,27 @@ adb("am", "start-user", "-w", user)
 print(adb("am", "start", "--user", user, "-W", "-n", app))
 time.sleep(2)
 assert click("install chatgpt from google play")
-# The Google APIs CI image has no store. Use the package manager to install the same test APK.
+# No shell installation in Work. Drive the personal app's transfer and work confirmation.
 sample = "dev.twinspace.sample"
-print(adb("cmd", "package", "install-existing", "--user", user, sample))
+adb("am", "force-stop", "--user", "0", "dev.twinspace.app")
+adb("am", "start", "--user", "0", "-W", "-n", app)
+time.sleep(2)
+assert click("search apps or packages")
+adb("input", "text", "Sample")
+time.sleep(1)
+if "mInputShown=true" in adb("dumpsys", "input_method"):
+    adb("input", "keyevent", "BACK")
+time.sleep(1)
+assert click(sample)
+time.sleep(1)
+assert click("copy to work")
+for _ in range(12):
+    time.sleep(2)
+    if re.search(r"^package:dev\.twinspace\.sample$", adb("pm","list","packages","--user",user,sample), re.M):
+        break
+    click("copy to work", "install", "continue", "open", "allow")
+else:
+    raise AssertionError("Work copy did not install")
 def path(uid):
     return adb("pm", "path", "--user", uid, sample)
 def identity(uid):

@@ -8,6 +8,9 @@ import java.io.*;
 
 public final class InstallReceiver extends BroadcastReceiver {
     static void install(Context context, File dir, String pkg) throws Exception {
+        installFiles(context,dir.listFiles(),pkg);
+    }
+    static void installFiles(Context context, File[] files, String pkg) throws Exception {
         PackageInstaller installer=context.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.setAppPackageName(pkg);
@@ -15,7 +18,7 @@ public final class InstallReceiver extends BroadcastReceiver {
         int id=installer.createSession(params);
         try(PackageInstaller.Session session=installer.openSession(id)) {
             byte[] buffer=new byte[131072];
-            for(File file:dir.listFiles()) {
+            for(File file:files) {
                 if(!file.getName().endsWith(".apk")) continue;
                 try(InputStream in=new FileInputStream(file);
                     OutputStream out=session.openWrite(file.getName(),0,file.length())) {

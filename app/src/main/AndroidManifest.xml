@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
+        <intent><action android:name="dev.twinspace.app.COPY_TO_WORK"/></intent>
         <package android:name="com.android.vending"/>
         <package android:name="com.openai.chatgpt"/>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
@@ -14,6 +15,13 @@
             </intent-filter>
         </activity>
         <receiver android:name=".InstallReceiver" android:exported="false"/>
+        <activity android:name=".WorkCopyActivity" android:enabled="false" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="dev.twinspace.app.COPY_TO_WORK"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
         <receiver android:name=".ProfileAdmin" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/admin"/>
             <intent-filter>

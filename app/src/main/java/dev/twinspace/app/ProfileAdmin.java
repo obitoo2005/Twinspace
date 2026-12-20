@@ -25,8 +25,22 @@ public final class ProfileAdmin extends DeviceAdminReceiver {
             try { manager.enableSystemApp(admin,pkg); }
             catch(IllegalArgumentException | SecurityException ignored) { /* absent or not a system package */ }
         }
+        enableCopies(c);
         manager.setProfileEnabled(admin);
         return true;
+    }
+
+    static void enableCopies(Context c) {
+        if(!ownsWork(c)) return;
+        android.content.pm.PackageManager pm=c.getPackageManager();
+        ComponentName activity=new ComponentName(c,WorkCopyActivity.class);
+        if(pm.getComponentEnabledSetting(activity)==android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return;
+        IntentFilter filter=new IntentFilter(WorkCopyActivity.ACTION);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        c.getSystemService(DevicePolicyManager.class).addCrossProfileIntentFilter(component(c),
+                filter,DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT);
+        pm.setComponentEnabledSetting(activity,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP);
     }
 
     @Override public void onProfileProvisioningComplete(Context context,Intent intent) {

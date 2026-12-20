@@ -112,6 +112,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(48));
         wp.bottomMargin=dp(10); root.addView(workButton,wp);
         if(work) {
+            ProfileAdmin.enableCopies(this);
             help.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Work profile")
                 .setMessage("Tap Work apps to install ChatGPT or other official apps through work Google Play. Sign in here separately. Work apps have a briefcase badge. Removing the profile in Android Settings deletes work data.")
                 .setPositiveButton("OK",null).show());
@@ -211,12 +212,25 @@ public final class MainActivity extends Activity {
     }
     AlertDialog showAccounts(boolean existingCopy,Runnable originalAction){
         String message="ChatGPT can reject sign-in when a copy has a different package name and signature. "
-                +"Use the original app for two accounts. In Settings, choose Switch account → Add account, or select Add account directly.\n\n"
-                +"If that option is missing, open chatgpt.com in a browser to sign in or sign up. The browser uses its own session."
+                +"Choose Work profile to install the official app separately from Google Play. Open the briefcase-marked ChatGPT to sign in.\n\n"
+                +"You can also choose Browser or More → Original app and use Settings → Switch account → Add account."
                 +(existingCopy?"\n\nYour existing copy will stay installed. Signing in elsewhere won’t sign you into that copy.":"");
         return new AlertDialog.Builder(this).setTitle("ChatGPT accounts")
                 .setMessage(message)
-                .setPositiveButton("Work profile",(d,w)->profile.open())
+                .setPositiveButton("Work profile",(d,w)->{
+                    if(getSystemService(android.content.pm.CrossProfileApps.class).getTargetUserProfiles().isEmpty()){
+                        profile.open();
+                        return;
+                    }
+                    new AlertDialog.Builder(this).setTitle("ChatGPT in Work")
+                            .setItems(new String[]{"Work apps · Google Play (recommended)","Copy original APK to Work"},(dialog,index)->{
+                                if(index==0) profile.open();
+                                else {
+                                    try { WorkCopyActivity.send(this,getPackageManager().getApplicationInfo(CHATGPT,0)); }
+                                    catch(PackageManager.NameNotFoundException e){profile.open();}
+                                }
+                            }).show();
+                })
                 .setNegativeButton("Browser",(d,w)->openChatBrowser())
                 .setNeutralButton("More",(d,w)->new AlertDialog.Builder(this)
                         .setTitle("ChatGPT options")
@@ -255,6 +269,15 @@ public final class MainActivity extends Activity {
                 }).setNegativeButton("Cancel",null).show();
     }
     private void configure(App app){
+        if(!getSystemService(android.content.pm.CrossProfileApps.class).getTargetUserProfiles().isEmpty()){
+            new AlertDialog.Builder(this).setTitle(app.name)
+                    .setItems(new String[]{"Copy to Work","Create numbered APK"},(d,index)->{
+                        if(index==0) WorkCopyActivity.send(this,app.info);
+                        else numbered(app);
+                    }).show();
+        } else numbered(app);
+    }
+    private void numbered(App app){
         if(!getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(this).setTitle("Allow installation")
                 .setMessage("Enable “Allow from this source” for Twinspace, then return and select the app again. Android will ask you to confirm each installation.")
