@@ -39,7 +39,7 @@ tap("dev.twinspace.sample")
 tap("Continue")
 tap("Install")
 for _ in range(30):
-    if "package:" in shell("pm", "path", "dev.twinspace.sample.twin3"):
+    if "package:dev.twinspace.sample.twin3" in shell("pm", "list", "packages", "dev.twinspace.sample.twin3"):
         break
     time.sleep(1)
 else:
