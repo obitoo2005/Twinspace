@@ -212,8 +212,9 @@ public final class MainActivity extends Activity {
         PackageManager pm=getPackageManager();
         ArrayList<ResolveInfo> browsers=new ArrayList<>();
         ArrayList<String> labels=new ArrayList<>();
-        for(ResolveInfo candidate:pm.queryIntentActivities(web,PackageManager.MATCH_ALL)){
-            if(!candidate.handleAllWebDataURI || isChatGPT(candidate.activityInfo.packageName)) continue;
+        Intent browserProbe=new Intent(web).setData(Uri.parse("https://browser.invalid/"));
+        for(ResolveInfo candidate:pm.queryIntentActivities(browserProbe,PackageManager.MATCH_ALL|PackageManager.GET_RESOLVED_FILTER)){
+            if(candidate.filter==null || candidate.filter.countDataAuthorities()!=0 || isChatGPT(candidate.activityInfo.packageName)) continue;
             browsers.add(candidate);
             labels.add(candidate.loadLabel(pm)+"\n"+candidate.activityInfo.packageName);
         }
