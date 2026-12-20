@@ -41,6 +41,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: bash ci/emulator.sh ${{ matrix.api }}
         timeout-minutes: 12
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.api == 31
+        with:
+          name: android-12-screen
+          path: home.png
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test

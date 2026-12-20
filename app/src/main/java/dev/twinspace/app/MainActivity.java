@@ -17,7 +17,8 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class MainActivity extends Activity {
-    private static final int INK=0xff191930, MUTED=0xff585971, BLUE=0xff4936cc, BG=0xfff5f5fc;
+    private static final int INK=0xff19182d, MUTED=0xff636477, BLUE=0xff4936cc, BG=Color.WHITE;
+    private static final int SOFT=0xfff3f4f8, LILAC=0xffefedff;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static final Handler main=new Handler(Looper.getMainLooper());
     private static WeakReference<MainActivity> current=new WeakReference<>(null);
@@ -41,8 +42,7 @@ public final class MainActivity extends Activity {
             App app=visible.get(i);
             LinearLayout row=box(false);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(round(Color.WHITE,18));
-            row.setPadding(dp(14),dp(15),dp(14),dp(15));
+            row.setPadding(dp(2),dp(14),dp(2),dp(14));
             ImageView icon=new ImageView(MainActivity.this);
             icon.setImageDrawable(app.info.loadIcon(getPackageManager()));
             row.addView(icon,dp(44),dp(44));
@@ -55,7 +55,11 @@ public final class MainActivity extends Activity {
             pkg.setSingleLine(); pkg.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             names.addView(pkg);
             row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-            TextView action=label(work?"Open  ›":isChatGPT(app.pkg)?"Accounts ›":app.copy?"Open  ›":"＋ Clone",14,BLUE,true);
+            TextView action=label(work?"Open":isChatGPT(app.pkg)?"Accounts":app.copy?"Open":"+ Clone",14,BLUE,true);
+            action.setBackground(round(LILAC,18));
+            action.setPadding(dp(13),dp(8),dp(13),dp(8));
+            action.setGravity(Gravity.CENTER);
+            action.setMinWidth(dp(76));
             row.addView(action);
             return row;
         }
@@ -72,9 +76,18 @@ public final class MainActivity extends Activity {
         if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
     }
-    private Button tab(String name,boolean showCopies){
+    private Button button(String name){
         Button b=new Button(this); b.setText(name); b.setAllCaps(false);
-        b.setOnClickListener(v->{copies=showCopies; search.setText(""); filter();});
+        b.setStateListAnimator(null);
+        b.setLetterSpacing(0); b.setTextSize(15);
+        b.setPadding(dp(8),0,dp(8),0);
+        b.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x224936cc),null,round(Color.WHITE,12)));
+        return b;
+    }
+    private Button tab(String name,boolean showCopies){
+        Button b=button(name);
+        b.setOnClickListener(v->{if(copies!=showCopies){copies=showCopies; search.setText("");}});
         return b;
     }
     @Override protected void onCreate(Bundle state){
@@ -92,25 +105,30 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v,w)->{
             Insets inset=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-            v.setPadding(dp(18)+inset.left,dp(16)+inset.top,dp(18)+inset.right,inset.bottom);
+            v.setPadding(dp(20)+inset.left,dp(8)+inset.top,dp(20)+inset.right,inset.bottom);
             return w;
         });
         LinearLayout brand=box(false); brand.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.logo);
-        brand.addView(logo,dp(36),dp(36));
-        brand.addView(label("  Twinspace",26,INK,true),new LinearLayout.LayoutParams(0,-2,1));
-        Button help=tab("Help",false); help.setTextColor(BLUE); help.setBackground(round(0xffe7e4ff,24));
+        logo.setBackground(round(BLUE,10)); logo.setClipToOutline(true);
+        brand.addView(logo,dp(34),dp(34));
+        TextView title=label(work?"Twinspace Work":"Twinspace",23,INK,true);
+        title.setLetterSpacing(-0.025f); title.setPadding(dp(10),0,0,0);
+        brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button help=button("Help"); help.setTextColor(MUTED); help.setBackground(null);
         help.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("About copies")
             .setMessage("Choose a launcher app you have permission to copy. Each number creates a separate installation with fresh data. Reuse a number to update it.\n\nApps that rely on their original signature, package name, licensing or integrity checks may fail. Copies do not receive automatic store updates.\n\nKeep Twinspace installed. Clearing its data or uninstalling it can lose the signing keys needed for updates. Remove copies in Android app settings. No app files are uploaded.")
             .setPositiveButton("Got it",null).show());
-        brand.addView(help,dp(72),dp(48)); root.addView(brand);
-        TextView subtitle=label(work?"Work profile · Separate apps and data":"Separate installs, separate accounts.",15,MUTED,false);
-        subtitle.setPadding(0,dp(8),0,dp(20)); root.addView(subtitle);
-        Button workButton=tab(work?"Work apps":"Work profile",false);
-        workButton.setTextColor(Color.WHITE); workButton.setBackground(round(BLUE,16));
+        brand.addView(help,dp(58),dp(48)); root.addView(brand);
+        Button workButton=button(work?"Work apps":"Work profile");
+        workButton.setTextColor(Color.WHITE); workButton.setBackground(round(BLUE,14));
+        workButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        workButton.setPadding(dp(16),0,dp(16),0);
+        workButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.briefcase,0,R.drawable.arrow,0);
+        workButton.setCompoundDrawablePadding(dp(12));
         workButton.setOnClickListener(v->profile.open());
-        LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(48));
-        wp.bottomMargin=dp(10); root.addView(workButton,wp);
+        LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(52));
+        wp.topMargin=dp(12); wp.bottomMargin=dp(16); root.addView(workButton,wp);
         if(work) {
             ProfileAdmin.enableCopies(this);
             help.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Work profile")
@@ -118,15 +136,21 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("OK",null).show());
             if(state==null) root.post(profile::workMenu);
         }
-        LinearLayout tabs=box(false); tabs.setBackground(round(0xffe8e8f4,16));
+        LinearLayout tabs=box(false); tabs.setBackground(round(SOFT,14));
+        tabs.setPadding(dp(4),dp(4),dp(4),dp(4));
         originals=tab("Apps",false); clones=tab("My copies",true);
         for(Button b:List.of(originals,clones)) tabs.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
         root.addView(tabs);
         if(work) tabs.setVisibility(View.GONE);
         search=new EditText(this); search.setHint("Search apps or packages"); search.setSingleLine();
         search.setTextSize(16); search.setTextColor(INK); search.setHintTextColor(MUTED);
-        search.setBackground(round(Color.WHITE,16)); search.setPadding(dp(16),0,dp(16),0);
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(52)); sp.topMargin=dp(14);
+        search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.search,0,0,0);
+        search.setCompoundDrawablePadding(dp(10));
+        search.setPadding(dp(14),0,dp(14),0);
+        search.setBackground(fieldBackground(false));
+        search.setOnFocusChangeListener((v,focused)->v.setBackground(fieldBackground(focused)));
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(50)); sp.topMargin=work?0:dp(12);
         root.addView(search,sp);
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
@@ -136,8 +160,10 @@ public final class MainActivity extends Activity {
         notice=label("",14,BLUE,true); root.addView(notice);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true); root.addView(progress,-1,dp(6));
-        heading=label("Loading apps…",14,MUTED,true); heading.setPadding(0,dp(12),0,dp(12)); root.addView(heading);
-        ListView list=new ListView(this); list.setDivider(null); list.setDividerHeight(dp(8)); list.setAdapter(adapter);
+        heading=label("Loading apps…",13,MUTED,false); heading.setPadding(dp(2),dp(18),0,dp(4)); root.addView(heading);
+        ListView list=new ListView(this);
+        list.setDivider(new android.graphics.drawable.ColorDrawable(0xffeeeff4));
+        list.setDividerHeight(dp(1)); list.setAdapter(adapter);
         list.setOnItemClickListener((parent,v,i,id)->{
             App a=visible.get(i);
             if(work) {
@@ -182,16 +208,23 @@ public final class MainActivity extends Activity {
             main.post(()->{if(!isDestroyed()){apps=result;filter();}});
         });
     }
+    private GradientDrawable fieldBackground(boolean focused){
+        GradientDrawable field=round(Color.WHITE,13);
+        field.setStroke(dp(focused?2:1),focused?BLUE:0xffd9dbe5);
+        return field;
+    }
     private void filter(){
         String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);
         visible.clear();
         for(App a:apps) if(a.copy==copies && (a.name+" "+a.pkg).toLowerCase(Locale.ROOT).contains(q)) visible.add(a);
         for(Button b:List.of(originals,clones)){
             boolean active=(b==clones)==copies;
-            b.setTextColor(active?Color.WHITE:MUTED); b.setBackground(round(active?BLUE:Color.TRANSPARENT,16));
+            b.setSelected(active);
+            b.setTextColor(active?BLUE:MUTED); b.setBackground(round(active?Color.WHITE:Color.TRANSPARENT,11));
         }
         heading.setText(visible.isEmpty()?(q.isEmpty()?(copies?"No copies yet. Choose an app to begin.":"No apps found"):"No matches"):
-                visible.size()+(copies?" installed copies":" available apps"));
+                visible.size()+(copies?(visible.size()==1?" installed copy":" installed copies"):
+                        (visible.size()==1?" available app":" available apps")));
         adapter.notifyDataSetChanged();
     }
     private void refresh(){

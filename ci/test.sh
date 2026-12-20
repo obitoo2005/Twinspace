@@ -17,6 +17,7 @@ adb shell am start -W -n dev.twinspace.app/.MainActivity
 sleep 2
 adb shell dumpsys activity activities | grep -E "Resumed.*dev.twinspace.app/"
 if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 31 ]]; then
+  adb exec-out screencap -p > home.png
   python3 ci/android12.py
   python3 ci/profile.py
 fi
