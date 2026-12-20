@@ -1,12 +1,12 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'dev.twinspace.app'
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId 'dev.twinspace.app'
         minSdk 31
-        targetSdk 36
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        targetSdk 37
+        versionCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
         versionName "1.0.${versionCode}"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
