@@ -8,6 +8,26 @@ import java.io.File;
 import static org.junit.Assert.*;
 
 public class CloneTest {
+    @Test public void accountOptions() {
+        assertTrue(MainActivity.isChatGPT("com.openai.chatgpt"));
+        assertTrue(MainActivity.isChatGPT("com.openai.chatgpt.twin1"));
+        assertTrue(MainActivity.isChatGPT("com.openai.chatgpt.twin999"));
+        assertFalse(MainActivity.isChatGPT("com.openai.chatgpt.other"));
+        assertFalse(MainActivity.isChatGPT("dev.twinspace.sample"));
+        try(androidx.test.core.app.ActivityScenario<MainActivity> screen=
+                androidx.test.core.app.ActivityScenario.launch(MainActivity.class)){
+            screen.onActivity(activity->{
+                for(boolean copy:new boolean[]{true,false}){
+                    android.app.AlertDialog dialog=activity.showAccounts(copy,()->fail("Unexpected cloning"));
+                    assertTrue(dialog.isShowing());
+                    assertEquals("Original app",dialog.getButton(-1).getText().toString());
+                    assertEquals("Browser",dialog.getButton(-2).getText().toString());
+                    assertEquals(copy?"Open copy":"Clone anyway",dialog.getButton(-3).getText().toString());
+                    dialog.dismiss();
+                }
+            });
+        }
+    }
     @Test public void independentCopies() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         PackageManager pm=context.getPackageManager();

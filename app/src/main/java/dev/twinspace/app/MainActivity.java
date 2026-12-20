@@ -53,7 +53,7 @@ public final class MainActivity extends Activity {
             pkg.setSingleLine(); pkg.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             names.addView(pkg);
             row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-            TextView action=label(app.copy?"Open  ›":"＋ Clone",14,BLUE,true);
+            TextView action=label(isChatGPT(app.pkg)?"Accounts ›":app.copy?"Open  ›":"＋ Clone",14,BLUE,true);
             row.addView(action);
             return row;
         }
@@ -123,7 +123,14 @@ public final class MainActivity extends Activity {
         ListView list=new ListView(this); list.setDivider(null); list.setDividerHeight(dp(8)); list.setAdapter(adapter);
         list.setOnItemClickListener((parent,v,i,id)->{
             App a=visible.get(i);
-            if(a.copy) {
+            if(isChatGPT(a.pkg)) {
+                showAccounts(a.copy,()->{
+                    if(a.copy){
+                        Intent launch=getPackageManager().getLaunchIntentForPackage(a.pkg);
+                        if(launch!=null) startActivity(launch);
+                    } else if(!busy) configure(a);
+                });
+            } else if(a.copy) {
                 Intent launch=getPackageManager().getLaunchIntentForPackage(a.pkg);
                 if(launch!=null) startActivity(launch);
             } else if(!busy) configure(a);
@@ -175,6 +182,51 @@ public final class MainActivity extends Activity {
             MainActivity a=current.get();
             if(a!=null && !a.isDestroyed()){a.refresh(); if(!busy)a.load();}
         });
+    }
+    private static final String CHATGPT="com.openai.chatgpt";
+    static boolean isChatGPT(String pkg){
+        return CHATGPT.equals(pkg) || pkg.matches("com\\.openai\\.chatgpt\\.twin[1-9][0-9]{0,2}");
+    }
+    AlertDialog showAccounts(boolean existingCopy,Runnable originalAction){
+        String message="ChatGPT can reject sign-in when a copy has a different package name and signature. "
+                +"Use the original app for two accounts. In Settings, choose Switch account → Add account, or select Add account directly.\n\n"
+                +"If that option is missing, open chatgpt.com in a browser to sign in or sign up. The browser uses its own session."
+                +(existingCopy?"\n\nYour existing copy will stay installed. Signing in elsewhere won’t sign you into that copy.":"");
+        return new AlertDialog.Builder(this).setTitle("ChatGPT accounts")
+                .setMessage(message)
+                .setPositiveButton("Original app",(d,w)->{
+                    Intent launch=getPackageManager().getLaunchIntentForPackage(CHATGPT);
+                    try {
+                        if(launch!=null) startActivity(launch);
+                        else startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+CHATGPT)).setPackage("com.android.vending"));
+                    } catch(ActivityNotFoundException | SecurityException e){
+                        report("Install ChatGPT by OpenAI from Google Play or use chatgpt.com.");
+                    }
+                })
+                .setNegativeButton("Browser",(d,w)->openChatBrowser())
+                .setNeutralButton(existingCopy?"Open copy":"Clone anyway",(d,w)->originalAction.run()).show();
+    }
+    private void openChatBrowser(){
+        // Only list general web browsers so a ChatGPT app link cannot reopen a copy.
+        Intent web=new Intent(Intent.ACTION_VIEW,Uri.parse("https://chatgpt.com/")).addCategory(Intent.CATEGORY_BROWSABLE);
+        PackageManager pm=getPackageManager();
+        ArrayList<ResolveInfo> browsers=new ArrayList<>();
+        ArrayList<String> labels=new ArrayList<>();
+        for(ResolveInfo candidate:pm.queryIntentActivities(web,PackageManager.MATCH_ALL)){
+            if(!candidate.handleAllWebDataURI || isChatGPT(candidate.activityInfo.packageName)) continue;
+            browsers.add(candidate);
+            labels.add(candidate.loadLabel(pm)+"\n"+candidate.activityInfo.packageName);
+        }
+        if(browsers.isEmpty()){
+            report("Open https://chatgpt.com in your browser to sign in or sign up.");
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Open chatgpt.com with")
+                .setItems(labels.toArray(new String[0]),(dialog,index)->{
+                    ActivityInfo browser=browsers.get(index).activityInfo;
+                    try { startActivity(web.setClassName(browser.packageName,browser.name)); }
+                    catch(ActivityNotFoundException | SecurityException e){report("Open https://chatgpt.com in your browser.");}
+                }).setNegativeButton("Cancel",null).show();
     }
     private void configure(App app){
         if(!getPackageManager().canRequestPackageInstalls()){

@@ -15,6 +15,8 @@ Use the same source and number to update a copy after updating the original. And
 
 ## Compatibility
 
+**ChatGPT sign-in** can fail before authentication in a re-signed copy. Choose **Accounts** beside ChatGPT or an existing copy in Twinspace. **Original app** opens the original installation, where Settings → Switch account → Add account lets you add a second account when available. **Browser** opens chatgpt.com in a browser you choose. These sessions stay outside the copy. Twinspace never handles credentials or transfers sessions. See [OpenAI’s account switching instructions](https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile).
+
 Twinspace edits binary manifest attributes in the installed base and split APKs, preserves existing code and resources, and signs each set with a separate Android Keystore key. For example, copy 2 of `org.example.notes` becomes `org.example.notes.twin2`. Copies have separate Android app IDs and storage. They do not inherit accounts, files, permissions or automatic store updates.
 
 - Apps that depend on a fixed package name, signing certificate, licensed content, integrity checks, custom providers, native code or external services may fail to install, launch or sign in. Twinspace leaves these checks intact.
